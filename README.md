@@ -268,6 +268,12 @@ Now every push to your selected branch automatically deploys your app! 🚀
 └── wrangler.jsonc       # Cloudflare configuration
 ```
 
+## Session tokens
+
+Keep `@shopify/shopify-app-react-router` at 4.0.6 or later (`@shopify/shopify-api` 15.1.4 or later). Checkout and customer-account extension session tokens are signed with the same app secret as admin tokens, and before 4.0.1 `authenticate.admin` accepted them as admin sessions (Shopify security notice, December 2026). `app/shopify.server.auth.test.ts` runs the real library and fails if that check goes away; run it with `npm test`.
+
+The template pins the Polaris 1 script in `app/lib/polaris-url.ts`, passed to both `shopifyApp({ polarisUrl })` and `<AppProvider polarisUrl>`. Library 4.0.0 defaults to Polaris 2; to switch, change that one constant.
+
 ## Next Steps
 
 - [ ] Run `npm run dev` to start the interactive Shopify CLI setup

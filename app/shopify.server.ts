@@ -7,6 +7,7 @@ import {
   AppDistribution,
   shopifyApp,
 } from "@shopify/shopify-app-react-router/server";
+import { POLARIS_URL } from "./lib/polaris-url";
 
 // Define type for the global DB and env
 declare global {
@@ -300,9 +301,8 @@ function getShopifyApp() {
       // future: {
       //   expiringOfflineAccessTokens: true, // Enable expiring offline tokens
       // },
-      ...(env.SHOP_CUSTOM_DOMAIN
-        ? { customShopDomains: [env.SHOP_CUSTOM_DOMAIN] }
-        : {}),
+      // Must match the `polarisUrl` on <AppProvider> in routes/app.tsx.
+      polarisUrl: POLARIS_URL,
     });
   }
   return globalThis.shopifyAppInstance;
@@ -312,30 +312,34 @@ export const apiVersion = ApiVersion.April26;
 
 // Lazy-load the shopify app when these functions are called
 export const addDocumentResponseHeaders = (
-  response: Response,
   request: Request,
+  headers: Headers,
 ) => {
-  return getShopifyApp().addDocumentResponseHeaders(response, request);
+  return getShopifyApp().addDocumentResponseHeaders(request, headers);
 };
 
 export const authenticate = {
   admin: (request: Request) => {
     return getShopifyApp().authenticate.admin(request);
   },
-  public: (request: Request) => {
-    return getShopifyApp().authenticate.public(request);
+  // `authenticate.public` is an object of surface-specific authenticators,
+  // not a function: `.checkout`, `.customerAccount`, `.appProxy`, `.pos`.
+  get public() {
+    return getShopifyApp().authenticate.public;
   },
   webhook: (request: Request) => {
     return getShopifyApp().authenticate.webhook(request);
   },
 };
 
+// These take a shop domain, not a Request: the caller must already have
+// established which shop it is acting for.
 export const unauthenticated = {
-  admin: (request: Request) => {
-    return getShopifyApp().unauthenticated.admin(request);
+  admin: (shop: string) => {
+    return getShopifyApp().unauthenticated.admin(shop);
   },
-  public: (request: Request) => {
-    return getShopifyApp().unauthenticated.public(request);
+  storefront: (shop: string) => {
+    return getShopifyApp().unauthenticated.storefront(shop);
   },
 };
 
@@ -343,8 +347,8 @@ export const login = (request: Request) => {
   return getShopifyApp().login(request);
 };
 
-export const registerWebhooks = (request: Request) => {
-  return getShopifyApp().registerWebhooks(request);
+export const registerWebhooks = (session: Session) => {
+  return getShopifyApp().registerWebhooks({ session });
 };
 
 // Function to initialize the database for the session storage
