@@ -1,10 +1,10 @@
-import { AppProvider } from "@shopify/shopify-app-react-router/react";
 import { useState } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { Form, useActionData, useLoaderData } from "react-router";
 
 import { login } from "../../shopify.server";
 import { loginErrorMessage } from "./error.server";
+import { POLARIS_URL } from "../../lib/polaris-url";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const errors = loginErrorMessage(await login(request));
@@ -27,7 +27,10 @@ export default function Auth() {
   const { errors } = actionData || loaderData;
 
   return (
-    <AppProvider embedded={false}>
+    // Not an embedded page, so no App Bridge: just the Polaris script the
+    // s-* elements need. (`AppProvider` always renders App Bridge since 2.0.)
+    <>
+      <script src={POLARIS_URL} />
       <s-page>
         <Form method="post">
         <s-section heading="Log in">
@@ -44,6 +47,6 @@ export default function Auth() {
         </s-section>
         </Form>
       </s-page>
-    </AppProvider>
+    </>
   );
 }
